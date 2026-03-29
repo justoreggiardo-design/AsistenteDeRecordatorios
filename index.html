@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#378ADD"/>
+<title>Mis Tareas</title>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="icon" href="/icon-192.png"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg1:#ffffff;--bg2:#f5f5f4;--bg3:#eeede8;
+  --tx1:#1a1a18;--tx2:#6b6b68;--tx3:#a0a09c;
+  --bd1:rgba(0,0,0,0.08);--bd2:rgba(0,0,0,0.16);
+  --blue:#378ADD;--blue2:#185FA5;
+  --green:#1D9E75;--red:#D85A30;
+  --purple:#9F77DD;--purple2:#534AB7;--purple3:#EEEDFE;--purple4:#3C3489;
+  --r-md:8px;--r-lg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg1:#1e1e1c;--bg2:#2a2a28;--bg3:#333330;--tx1:#f0efea;--tx2:#a0a09a;--tx3:#6b6b65;--bd1:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.16);--purple3:#2a2640;--purple4:#b8aff5}
+}
+body{font-family:var(--font);background:var(--bg3);color:var(--tx1);min-height:100vh;padding:1.5rem 1rem}
+.app{max-width:680px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.header h1{font-size:20px;font-weight:500}
+.header-right{display:flex;align-items:center;gap:10px}
+.header span.date{font-size:13px;color:var(--tx2)}
+.sync-status{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--bg2);color:var(--tx3);white-space:nowrap}
+.sync-status.ok{color:var(--green);background:#EAF5EF}
+.sync-status.err{color:var(--red);background:#FAECE7}
+.sync-status.loading{color:var(--blue);background:#EAF1FB}
+@media(prefers-color-scheme:dark){
+  .sync-status.ok{background:#1a2f26}
+  .sync-status.err{background:#2f1a14}
+  .sync-status.loading{background:#1a2a3a}
+}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem}
+.stat-card{background:var(--bg2);border-radius:var(--r-md);padding:10px 12px;text-align:center}
+.stat-num{font-size:22px;font-weight:500}
+.stat-label{font-size:11px;color:var(--tx2);margin-top:2px}
+.reminder-badge{background:#E6F1FB;color:var(--blue2);border-radius:var(--r-md);padding:8px 12px;font-size:12px;margin-bottom:1rem;display:none;line-height:1.5}
+@media(prefers-color-scheme:dark){.reminder-badge{background:#1a2a3a;color:#7ab8f5}}
+.input-area{background:var(--bg1);border:0.5px solid var(--bd1);border-radius:var(--r-lg);padding:1rem;margin-bottom:1rem}
+.input-row{display:flex;gap:8px;margin-bottom:10px}
+.input-field{flex:1;font-size:14px;padding:8px 12px;border-radius:var(--r-md);border:0.5px solid var(--bd2);background:var(--bg2);color:var(--tx1);font-family:var(--font)}
+.input-field:focus{outline:none;border-color:var(--blue)}
+.btn-add{background:var(--blue);color:#fff;border:none;border-radius:var(--r-md);padding:8px 16px;font-size:14px;cursor:pointer;white-space:nowrap;font-family:var(--font)}
+.btn-add:hover{background:var(--blue2)}
+.btn-add:disabled{opacity:.5;cursor:not-allowed}
+.btn-mic{background:var(--bg2);border:0.5px solid var(--bd2);border-radius:var(--r-md);padding:8px 12px;font-size:16px;cursor:pointer;line-height:1;flex-shrink:0;transition:all .15s}
+.btn-mic:hover{background:var(--bg3)}
+.btn-mic.recording{background:#FAECE7;border-color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.context-row{display:flex;gap:6px;margin-bottom:10px}
+.ctx-btn{flex:1;padding:7px 10px;border-radius:var(--r-md);border:0.5px solid var(--bd2);background:var(--bg2);color:var(--tx2);font-size:13px;cursor:pointer;font-family:var(--font);transition:all .15s}
+.ctx-btn.active-trabajo{background:#EAF1FB;color:var(--blue2);border-color:var(--blue)}
+.ctx-btn.active-universidad{background:#EEF0FD;color:var(--purple2);border-color:var(--purple)}
+.ctx-btn.active-personal{background:#EAF5EF;color:#1a6b47;border-color:var(--green)}
+.materia-row{margin-bottom:10px;display:none}
+.materia-row.visible{display:flex}
+select.sel{font-size:13px;padding:6px 10px;border-radius:var(--r-md);border:0.5px solid var(--bd1);background:var(--bg2);color:var(--tx2);font-family:var(--font);width:100%}
+.meta-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.meta-row select,.meta-row input[type="date"],.meta-row input[type="time"]{font-size:13px;padding:6px 10px;border-radius:var(--r-md);border:0.5px solid var(--bd1);background:var(--bg2);color:var(--tx2);font-family:var(--font)}
+.reminder-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toggle-label{font-size:12px;color:var(--tx2);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.toggle-check{width:14px;height:14px;accent-color:var(--purple);cursor:pointer}
+.reminder-inputs{display:none;gap:6px;flex-wrap:wrap}
+.reminder-inputs.visible{display:flex}
+.reminder-inputs input{font-size:13px;padding:6px 10px;border-radius:var(--r-md);border:0.5px solid var(--bd1);background:var(--bg2);color:var(--tx2);font-family:var(--font)}
+.reminder-note{font-size:11px;color:var(--tx3);width:100%;margin-top:2px;display:none}
+.ai-bar{display:flex;gap:8px;align-items:center;margin-bottom:.75rem}
+#ai-input{flex:1;font-size:14px;padding:8px 12px;border-radius:var(--r-md);border:0.5px solid var(--bd2);background:var(--bg2);color:var(--tx1);font-family:var(--font)}
+#ai-input:focus{outline:none;border-color:var(--purple)}
+.btn-ai{background:var(--bg1);border:0.5px solid var(--purple);color:var(--purple2);border-radius:var(--r-md);padding:8px 14px;font-size:13px;cursor:pointer;white-space:nowrap;font-family:var(--font)}
+.btn-ai:hover{background:var(--purple3)}
+.ai-response{background:var(--purple3);border-radius:var(--r-md);padding:10px 14px;font-size:13px;color:var(--purple4);margin-bottom:1rem;line-height:1.6;display:none}
+.filters{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap}
+.filter-btn{font-size:12px;padding:4px 12px;border-radius:20px;border:0.5px solid var(--bd1);background:var(--bg2);color:var(--tx2);cursor:pointer;font-family:var(--font)}
+.filter-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.task-list{display:flex;flex-direction:column;gap:8px}
+.task-card{background:var(--bg1);border:0.5px solid var(--bd1);border-radius:var(--r-lg);padding:12px 14px;display:flex;align-items:flex-start;gap:10px;transition:border-color .15s}
+.task-card:hover{border-color:var(--bd2)}
+.task-card.done{opacity:.5}
+.task-card.done .task-name{text-decoration:line-through}
+.task-check{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--bd2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-size:11px;color:#fff}
+.task-check.checked{background:var(--green);border-color:var(--green)}
+.task-body{flex:1;min-width:0}
+.task-name{font-size:14px;font-weight:400;margin-bottom:4px;cursor:pointer;word-break:break-word}
+.task-name-edit{font-size:14px;width:100%;border:0.5px solid var(--blue);border-radius:var(--r-md);padding:2px 6px;background:var(--bg2);color:var(--tx1);display:none;font-family:var(--font)}
+.task-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px}
+.badge-alta{background:#FAECE7;color:#993C1D}
+.badge-media{background:#FAEEDA;color:#854F0B}
+.badge-baja{background:#EAF3DE;color:#3B6D11}
+.badge-univ{background:#EEF0FD;color:var(--purple2)}
+@media(prefers-color-scheme:dark){.badge-univ{background:#2a2640;color:#b8aff5}}
+.task-date{font-size:11px;color:var(--tx3)}
+.task-date.overdue{color:var(--red)}
+.reminder-icon{font-size:11px;color:var(--purple)}
+.task-actions{display:flex;gap:4px;margin-left:auto;flex-shrink:0}
+.btn-icon{background:none;border:none;cursor:pointer;color:var(--tx3);font-size:14px;padding:2px 4px;border-radius:4px}
+.btn-icon:hover{color:var(--tx2);background:var(--bg2)}
+.empty{text-align:center;padding:2rem;color:var(--tx3);font-size:14px}
+.install-banner{background:#EAF5EF;color:#1a6b47;border-radius:var(--r-md);padding:8px 14px;font-size:12px;margin-bottom:1rem;display:none;align-items:center;justify-content:space-between;gap:10px}
+.install-banner button{background:var(--green);color:#fff;border:none;border-radius:var(--r-md);padding:5px 12px;font-size:12px;cursor:pointer;font-family:var(--font);white-space:nowrap}
+.api-note{font-size:11px;color:var(--tx3);text-align:center;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Mis tareas</h1>
+    <div class="header-right">
+      <span id="sync-status" class="sync-status loading">⟳ Cargando...</span>
+      <span class="date" id="today-date"></span>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-pending" style="color:var(--blue)">0</div><div class="stat-label">Pendientes</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-overdue" style="color:var(--red)">0</div><div class="stat-label">Vencidas</div></div>
+  </div>
+
+  <div id="reminder-badge" class="reminder-badge"></div>
+  <div id="install-banner" class="install-banner">
+    <span>📱 Instalá la app para acceso directo</span>
+    <button onclick="installApp()">Instalar</button>
+  </div>
+
+  <div class="input-area">
+    <div class="context-row">
+      <button class="ctx-btn active-trabajo" id="ctx-trabajo" onclick="setContext('trabajo')">💼 Trabajo</button>
+      <button class="ctx-btn" id="ctx-universidad" onclick="setContext('universidad')">🎓 Universidad</button>
+      <button class="ctx-btn" id="ctx-personal" onclick="setContext('personal')">👤 Personal</button>
+    </div>
+    <div class="materia-row" id="materia-row">
+      <select class="sel" id="task-materia">
+        <option value="Proyecto Final">Proyecto Final</option>
+        <option value="Gest Ventas">Gestión de Ventas</option>
+        <option value="Plan Estratégico">Plan Estratégico</option>
+        <option value="Estr Organizaciones">Estrategia de Organizaciones</option>
+        <option value="Prototipado">Prototipado</option>
+        <option value="Eco Trans Energ">Economía de la Trans. Energética</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <button class="btn-mic" id="btn-mic" onclick="toggleVoice()" title="Dictá tu tarea">🎤</button>
+      <input class="input-field" id="task-input" placeholder="Escribe o dictá una tarea..." />
+      <button class="btn-add" id="btn-add" onclick="addTask()">+ Agregar</button>
+    </div>
+    <div class="meta-row">
+      <select id="task-priority">
+        <option value="media">Prioridad media</option>
+        <option value="alta">Alta prioridad</option>
+        <option value="baja">Baja prioridad</option>
+      </select>
+      <input type="date" id="task-date"/>
+      <input type="time" id="task-time"/>
+    </div>
+    <div class="reminder-row">
+      <label class="toggle-label">
+        <input type="checkbox" class="toggle-check" id="reminder-toggle" onchange="toggleReminderInputs()"/>
+        🔔 Agregar recordatorio
+      </label>
+      <div class="reminder-inputs" id="reminder-inputs">
+        <input type="date" id="reminder-date"/>
+        <input type="time" id="reminder-time"/>
+      </div>
+      <span class="reminder-note" id="reminder-note">Recibirás una notificación push en esa fecha y hora.</span>
+    </div>
+  </div>
+
+  <div class="ai-bar">
+    <input id="ai-input" placeholder="Preguntale a la IA... ej: ¿Qué tarea debería hacer primero?"/>
+    <button class="btn-ai" onclick="askAI()">✦ Preguntar</button>
+  </div>
+  <div id="ai-response" class="ai-response"></div>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('todas',this)">Todas</button>
+    <button class="filter-btn" onclick="setFilter('pendientes',this)">Pendientes</button>
+    <button class="filter-btn" onclick="setFilter('hoy',this)">Hoy</button>
+    <button class="filter-btn" onclick="setFilter('vencidas',this)">Vencidas</button>
+    <button class="filter-btn" onclick="setFilter('completadas',this)">Completadas</button>
+    <button class="filter-btn" onclick="setFilter('trabajo',this)">Trabajo</button>
+    <button class="filter-btn" onclick="setFilter('universidad',this)">Universidad</button>
+    <button class="filter-btn" onclick="setFilter('personal',this)">Personal</button>
+  </div>
+
+  <div class="task-list" id="task-list"></div>
+  <p class="api-note">Sincronizado con Supabase · Notificaciones push · IA Anthropic</p>
+</div>
+
+<script>
+// ── CONFIG ── Reemplazá con tus credenciales
+const SB_URL = 'TU_SUPABASE_URL';
+const SB_KEY = 'TU_SUPABASE_ANON_KEY';
+const ANTHROPIC_KEY = 'TU_ANTHROPIC_KEY'; // solo para voz con IA
+const HEADERS = {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+
+let tasks=[], filter='todas', currentContext='trabajo';
+let recognition=null, isRecording=false;
+let deferredInstallPrompt=null;
+
+// ── PWA Install ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstallPrompt=e;
+  document.getElementById('install-banner').style.display='flex';
+});
+function installApp(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(()=>{ document.getElementById('install-banner').style.display='none'; });
+}
+
+// ── Helpers ──
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function isOverdue(t){ return t.date&&!t.done&&t.date<todayStr(); }
+function setSyncStatus(state,msg){ const el=document.getElementById('sync-status'); el.className='sync-status '+state; el.textContent=msg; }
+
+// ── Supabase ──
+async function sbFetch(path,opts={}){
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:HEADERS,...opts});
+  if(!r.ok){ const e=await r.text(); throw new Error(e); }
+  return r.status===204?null:r.json();
+}
+function dbToTask(r){ return {id:r.id,name:r.name,context:r.context,materia:r.materia,priority:r.priority,date:r.date,time:r.time,reminderDateTime:r.reminder_date_time,done:r.done,created:r.created}; }
+function taskToDb(t){ return {id:t.id,name:t.name,context:t.context,materia:t.materia||null,priority:t.priority,date:t.date||null,time:t.time||null,reminder_date_time:t.reminderDateTime||null,done:t.done,created:t.created}; }
+
+async function loadTasks(){
+  try{
+    setSyncStatus('loading','⟳ Cargando...');
+    const data=await sbFetch('tasks?select=*&order=id.desc');
+    tasks=data.map(dbToTask);
+    setSyncStatus('ok','✓ Sincronizado');
+    render(); checkReminders(); rescheduleAll();
+  }catch(e){ setSyncStatus('err','✕ Error: '+e.message); }
+}
+
+// ── Push Notifications ──
+async function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  try{
+    const reg=await navigator.serviceWorker.register('/sw.js');
+    console.log('SW registrado');
+    return reg;
+  }catch(e){ console.error('SW error:',e); }
+}
+
+async function requestPushPermission(){
+  if(!('Notification' in window)) return false;
+  const p=await Notification.requestPermission();
+  return p==='granted';
+}
+
+function scheduleLocalNotif(task){
+  if(!task.reminderDateTime||task.done) return;
+  const ms=new Date(task.reminderDateTime).getTime()-Date.now();
+  if(ms<=0) return;
+  // Usamos SW para notificaciones persistentes
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(reg=>{
+      // Guardamos en IndexedDB vía SW para persistencia
+      reg.active.postMessage({type:'SCHEDULE',task,ms});
+    });
+  }
+}
+function rescheduleAll(){ tasks.filter(t=>t.reminderDateTime&&!t.done).forEach(scheduleLocalNotif); }
+function cancelNotif(id){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(reg=>{ reg.active.postMessage({type:'CANCEL',id}); });
+  }
+}
+
+// ── Voice Input ──
+function toggleVoice(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){
+    alert('Tu navegador no soporta reconocimiento de voz. Usá Chrome o Edge.');
+    return;
+  }
+  if(isRecording){ stopVoice(); return; }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  recognition.lang='es-AR';
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{ isRecording=true; document.getElementById('btn-mic').classList.add('recording'); document.getElementById('btn-mic').textContent='⏹'; document.getElementById('task-input').placeholder='Escuchando...'; };
+  recognition.onresult=async e=>{
+    const transcript=e.results[0][0].transcript;
+    stopVoice();
+    await interpretVoiceTask(transcript);
+  };
+  recognition.onerror=()=>stopVoice();
+  recognition.onend=()=>stopVoice();
+  recognition.start();
+}
+function stopVoice(){
+  isRecording=false;
+  document.getElementById('btn-mic').classList.remove('recording');
+  document.getElementById('btn-mic').textContent='🎤';
+  document.getElementById('task-input').placeholder='Escribe o dictá una tarea...';
+  if(recognition) try{ recognition.stop(); }catch(e){}
+}
+
+async function interpretVoiceTask(transcript){
+  document.getElementById('task-input').value='⟳ Interpretando: "'+transcript+'"...';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Extraé la tarea de este texto hablado en español rioplatense: "${transcript}"\n\nResponde SOLO con JSON válido sin markdown:\n{"name":"nombre de la tarea","priority":"alta|media|baja","date":"YYYY-MM-DD o null"}`}]})
+    });
+    const d=await r.json();
+    const text=d.content?.map(i=>i.text||'').join('')||'{}';
+    const parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+    document.getElementById('task-input').value=parsed.name||transcript;
+    if(parsed.priority) document.getElementById('task-priority').value=parsed.priority;
+    if(parsed.date) document.getElementById('task-date').value=parsed.date;
+  }catch(e){
+    document.getElementById('task-input').value=transcript;
+  }
+}
+
+// ── Context ──
+function setContext(ctx){
+  currentContext=ctx;
+  ['trabajo','universidad','personal'].forEach(c=>{
+    document.getElementById('ctx-'+c).className='ctx-btn'+(c===ctx?' active-'+c:'');
+  });
+  document.getElementById('materia-row').className='materia-row'+(ctx==='universidad'?' visible':'');
+}
+
+// ── Reminder toggle ──
+function toggleReminderInputs(){
+  const on=document.getElementById('reminder-toggle').checked;
+  document.getElementById('reminder-inputs').className='reminder-inputs'+(on?' visible':'');
+  document.getElementById('reminder-note').style.display=on?'block':'none';
+  if(on) requestPushPermission();
+}
+
+// ── Add task ──
+async function addTask(){
+  const name=document.getElementById('task-input').value.trim();
+  if(!name||name.startsWith('⟳')) return;
+  const btn=document.getElementById('btn-add'); btn.disabled=true;
+  const reminderOn=document.getElementById('reminder-toggle').checked;
+  const rDate=document.getElementById('reminder-date').value;
+  const rTime=document.getElementById('reminder-time').value;
+  const task={
+    id:Date.now(),name,context:currentContext,
+    materia:currentContext==='universidad'?document.getElementById('task-materia').value:null,
+    priority:document.getElementById('task-priority').value,
+    date:document.getElementById('task-date').value,
+    time:document.getElementById('task-time').value,
+    reminderDateTime:(reminderOn&&rDate&&rTime)?rDate+'T'+rTime:null,
+    done:false,created:todayStr()
+  };
+  try{
+    setSyncStatus('loading','⟳ Guardando...');
+    await sbFetch('tasks',{method:'POST',body:JSON.stringify(taskToDb(task)),headers:{...HEADERS,'Prefer':'return=minimal'}});
+    tasks.unshift(task);
+    if(task.reminderDateTime) scheduleLocalNotif(task);
+    setSyncStatus('ok','✓ Sincronizado');
+  }catch(e){ setSyncStatus('err','✕ Error al guardar'); }
+  // Reset
+  ['task-input','task-date','task-time','reminder-date','reminder-time'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('reminder-toggle').checked=false;
+  document.getElementById('reminder-inputs').className='reminder-inputs';
+  document.getElementById('reminder-note').style.display='none';
+  document.getElementById('task-priority').value='media';
+  btn.disabled=false;
+  render();
+}
+
+// ── Toggle done ──
+async function toggleDone(id){
+  const t=tasks.find(t=>t.id===id); if(!t) return;
+  t.done=!t.done; render();
+  if(t.done) cancelNotif(id);
+  try{ await sbFetch('tasks?id=eq.'+id,{method:'PATCH',body:JSON.stringify({done:t.done}),headers:{...HEADERS,'Prefer':'return=minimal'}}); setSyncStatus('ok','✓ Sincronizado'); }
+  catch(e){ setSyncStatus('err','✕ Error'); }
+}
+
+// ── Delete ──
+async function deleteTask(id){
+  cancelNotif(id);
+  tasks=tasks.filter(t=>t.id!==id); render();
+  try{ await sbFetch('tasks?id=eq.'+id,{method:'DELETE'}); setSyncStatus('ok','✓ Sincronizado'); }
+  catch(e){ setSyncStatus('err','✕ Error'); }
+}
+
+// ── Edit ──
+function startEdit(id){
+  document.getElementById('name-'+id).style.display='none';
+  const el=document.getElementById('edit-'+id); el.style.display='block'; el.value=tasks.find(t=>t.id===id)?.name||''; el.focus();
+}
+async function saveEdit(id,e){
+  if(e&&e.key!=='Enter') return;
+  const el=document.getElementById('edit-'+id);
+  const t=tasks.find(t=>t.id===id);
+  if(t&&el.value.trim()) t.name=el.value.trim();
+  document.getElementById('name-'+id).style.display='block'; el.style.display='none'; render();
+  try{ await sbFetch('tasks?id=eq.'+id,{method:'PATCH',body:JSON.stringify({name:t.name}),headers:{...HEADERS,'Prefer':'return=minimal'}}); setSyncStatus('ok','✓ Sincronizado'); }
+  catch(e){ setSyncStatus('err','✕ Error'); }
+}
+
+// ── Filter ──
+function setFilter(f,btn){ filter=f; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); render(); }
+function getFiltered(){
+  return tasks.filter(t=>{
+    if(filter==='pendientes') return !t.done;
+    if(filter==='completadas') return t.done;
+    if(filter==='vencidas') return isOverdue(t);
+    if(filter==='hoy') return t.date===todayStr();
+    if(filter==='trabajo') return t.context==='trabajo';
+    if(filter==='universidad') return t.context==='universidad';
+    if(filter==='personal') return t.context==='personal';
+    return true;
+  });
+}
+
+const ctxColors={trabajo:{bg:'#EAF1FB',color:'#185FA5'},universidad:{bg:'#EEF0FD',color:'#534AB7'},personal:{bg:'#EAF5EF',color:'#1a6b47'}};
+const ctxLabels={trabajo:'💼 Trabajo',universidad:'🎓 Univ.',personal:'👤 Personal'};
+
+// ── Render ──
+function render(){
+  const list=getFiltered();
+  document.getElementById('stat-total').textContent=tasks.length;
+  document.getElementById('stat-pending').textContent=tasks.filter(t=>!t.done).length;
+  document.getElementById('stat-overdue').textContent=tasks.filter(t=>isOverdue(t)).length;
+  const el=document.getElementById('task-list');
+  if(!list.length){ el.innerHTML='<div class="empty">No hay tareas en esta vista</div>'; return; }
+  el.innerHTML=list.map(t=>{
+    const ov=isOverdue(t); const cc=ctxColors[t.context]||ctxColors.trabajo;
+    return `<div class="task-card ${t.done?'done':''}">
+      <div class="task-check ${t.done?'checked':''}" onclick="toggleDone(${t.id})">${t.done?'✓':''}</div>
+      <div class="task-body">
+        <div class="task-name" id="name-${t.id}" onclick="startEdit(${t.id})">${t.name}</div>
+        <input class="task-name-edit" id="edit-${t.id}" onblur="saveEdit(${t.id})" onkeydown="saveEdit(${t.id},event)"/>
+        <div class="task-meta">
+          <span class="badge badge-${t.priority}">${t.priority}</span>
+          <span class="badge" style="background:${cc.bg};color:${cc.color}">${ctxLabels[t.context]}</span>
+          ${t.materia?`<span class="badge badge-univ">${t.materia}</span>`:''}
+          ${t.date?`<span class="task-date ${ov?'overdue':''}">${ov?'Vencida: ':''}${t.date}${t.time?' '+t.time:''}</span>`:''}
+          ${t.reminderDateTime&&!t.done?`<span class="reminder-icon">🔔 ${t.reminderDateTime.replace('T',' ')}</span>`:''}
+        </div>
+      </div>
+      <div class="task-actions"><button class="btn-icon" onclick="deleteTask(${t.id})">✕</button></div>
+    </div>`;
+  }).join('');
+}
+
+function checkReminders(){
+  const hoy=tasks.filter(t=>!t.done&&t.date===todayStr());
+  const venc=tasks.filter(t=>isOverdue(t));
+  const badge=document.getElementById('reminder-badge');
+  if(hoy.length||venc.length){
+    let msg='';
+    if(hoy.length) msg+=`📅 Tenés ${hoy.length} tarea${hoy.length>1?'s':''} para hoy. `;
+    if(venc.length) msg+=`⚠️ ${venc.length} tarea${venc.length>1?'s vencidas':' vencida'} — revisalas.`;
+    badge.textContent=msg; badge.style.display='block';
+  }
+}
+
+// ── AI ──
+async function askAI(){
+  const q=document.getElementById('ai-input').value.trim(); if(!q) return;
+  const res=document.getElementById('ai-response'); res.style.display='block'; res.textContent='Pensando...';
+  const summary=tasks.slice(0,25).map(t=>`- [${t.context}${t.materia?' - '+t.materia:''}] ${t.name} [${t.priority}]${t.date?' vence:'+t.date:''}${t.done?' (completada)':''}`).join('\n');
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,messages:[{role:'user',content:`Sos un asistente de productividad. Tareas del usuario:\n${summary||'Sin tareas.'}\n\nPregunta: ${q}\n\nResponde de forma corta y directa en español rioplatense. Máximo 3 oraciones.`}]})
+    });
+    const d=await r.json(); res.textContent=d.content?.map(i=>i.text||'').join('')||'No pude responder.';
+  }catch(e){ res.textContent='Error al conectar con la IA.'; }
+  document.getElementById('ai-input').value='';
+}
+
+// ── Init ──
+document.getElementById('task-input').addEventListener('keydown',e=>{ if(e.key==='Enter') addTask(); });
+document.getElementById('ai-input').addEventListener('keydown',e=>{ if(e.key==='Enter') askAI(); });
+const d=new Date();
+document.getElementById('today-date').textContent=d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+setContext('trabajo');
+registerSW();
+loadTasks();
+setInterval(loadTasks,30000);
+</script>
+</body>
+</html>
